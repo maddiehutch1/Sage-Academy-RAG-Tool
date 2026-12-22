@@ -17,7 +17,7 @@ Both modes use the same transcript retrieval, answer model, conversation thread,
 
 ## Project Phases
 1. Phase 0 — Frame Stage 5 scope (complete)
-2. Phase 1 — Lecture and Mentor modes
+2. Phase 1 — Lecture and Mentor modes (complete)
 
 Phase plan and roadmap pair:
 - [Phase 1 plan](2026-12-21-phase-01-mentor-mode-plan.md) / [roadmap](2026-12-21-phase-01-mentor-mode-roadmap.md)
@@ -63,23 +63,23 @@ Related stages:
 - [x] Define difficulty and grounding boundaries.
 - [x] Write the Stage 5 plan and Phase 1 plan/roadmap pair.
 
-### Milestone 2 — Implement Response Modes
+### Milestone 2 — Implement Response Modes ✅
 **Goal**: Let students choose Lecture or Mentor mode and receive the corresponding grounded response behavior.
 
 **Tasks**
-- [ ] Add the accessible mode toggle and browser-local selection.
-- [ ] Send and validate the selected mode with `/ask`.
-- [ ] Preserve Lecture behavior and add concise Mentor instructions for checks, challenges, and feedback.
-- [ ] Verify mode switching mid-thread and responses to student attempts.
+- [x] Add the accessible mode toggle and browser-local selection.
+- [x] Send and validate the selected mode with `/ask`.
+- [x] Preserve Lecture behavior and add concise Mentor instructions for checks, challenges, and feedback.
+- [x] Verify mode switching mid-thread and responses to student attempts.
 
-### Milestone 3 — Validate the Mentoring Contract
+### Milestone 3 — Validate the Mentoring Contract ✅
 **Goal**: Confirm that mentoring is useful, appropriately challenging, and does not nag.
 
 **Tasks**
-- [ ] Add focused tests for mode selection, Lecture behavior, Mentor prompts, and feedback after an attempt.
-- [ ] Check that checks/challenges are answerable from the explanation, focused, and neither trivial nor overly complex.
-- [ ] Verify grounding, citations, no-content behavior, browser persistence, keyboard access, and responsive layout.
-- [ ] Run the frontend production build and relevant backend tests.
+- [x] Add focused tests for mode selection, Lecture behavior, Mentor prompts, and feedback after an attempt.
+- [x] Check that checks/challenges are answerable from the explanation, focused, and neither trivial nor overly complex.
+- [x] Verify grounding, citations, no-content behavior, browser persistence, keyboard access, and responsive layout.
+- [x] Run the frontend production build and relevant backend tests.
 
 **Exit criteria**
 - Lecture mode remains the default and produces the existing answer style and citations.

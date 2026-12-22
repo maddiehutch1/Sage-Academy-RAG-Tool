@@ -11,6 +11,8 @@ export interface ThreadTurn {
   sources: Source[];
 }
 
+type ResponseMode = "lecture" | "mentor";
+
 interface ChatThreadProps {
   turns: ThreadTurn[];
   pendingQuestion: string | null;
@@ -20,6 +22,8 @@ interface ChatThreadProps {
   error: string | null;
   onSubmit: (e: React.FormEvent) => void;
   onNewThread: () => void;
+  responseMode: ResponseMode;
+  onResponseModeChange: (mode: ResponseMode) => void;
 }
 
 const markdownComponents: Components = {
@@ -164,10 +168,60 @@ function NewThreadButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function ThreadControls({ onNewThread }: { onNewThread?: () => void }) {
+function ResponseModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: ResponseMode;
+  onChange: (mode: ResponseMode) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Response mode"
+      className="flex items-center rounded-full border border-gray-200 bg-white p-1 shadow-sm dark:border-gray-700 dark:bg-gray-900"
+    >
+      {(["lecture", "mentor"] as const).map((option) => {
+        const selected = mode === option;
+        const label = option === "lecture" ? "Lecture" : "Mentor";
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={selected}
+            title={
+              option === "lecture"
+                ? "Direct answers grounded in course content"
+                : "Course explanations with one optional practice prompt"
+            }
+            onClick={() => onChange(option)}
+            className={`rounded-full px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${
+              selected
+                ? "bg-sage-600 text-white shadow-sm"
+                : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ThreadControls({
+  onNewThread,
+  responseMode,
+  onResponseModeChange,
+}: {
+  onNewThread?: () => void;
+  responseMode: ResponseMode;
+  onResponseModeChange: (mode: ResponseMode) => void;
+}) {
   return (
     <div className="absolute right-5 top-5 z-30 flex items-center gap-2">
       {onNewThread && <NewThreadButton onClick={onNewThread} />}
+      <ResponseModeToggle mode={responseMode} onChange={onResponseModeChange} />
       <AppearanceMenu />
     </div>
   );
@@ -183,7 +237,7 @@ function Header() {
       </div>
       <h1 className="text-3xl font-bold text-sage-700 tracking-tight dark:text-sage-300">Sage Tool</h1>
       <p className="mt-2 text-gray-500 text-sm dark:text-gray-400">
-        Ask a question about your course — get an answer grounded in lecture content.
+        Choose Lecture for a direct answer or Mentor for a focused practice prompt.
       </p>
     </div>
   );
@@ -198,6 +252,8 @@ export default function ChatThread({
   error,
   onSubmit,
   onNewThread,
+  responseMode,
+  onResponseModeChange,
 }: ChatThreadProps) {
   const hasThread = turns.length > 0;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -227,7 +283,10 @@ export default function ChatThread({
   if (!hasThread) {
     return (
       <main className="relative flex-1 overflow-y-auto flex flex-col items-center px-4 py-12">
-        <ThreadControls />
+        <ThreadControls
+          responseMode={responseMode}
+          onResponseModeChange={onResponseModeChange}
+        />
         <Header />
         <div className="w-full max-w-2xl">
           <Composer
@@ -245,7 +304,11 @@ export default function ChatThread({
 
   return (
     <main className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      <ThreadControls onNewThread={onNewThread} />
+      <ThreadControls
+        onNewThread={onNewThread}
+        responseMode={responseMode}
+        onResponseModeChange={onResponseModeChange}
+      />
       <div
         ref={scrollerRef}
         className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"

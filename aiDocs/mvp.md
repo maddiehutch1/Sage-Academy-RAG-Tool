@@ -109,3 +109,22 @@ Stage 4 is a focused frontend increment after Stage 3, not a new product. Planni
 - The Appearance menu is consistently available in empty chat and active thread
 - Both themes remain legible and keyboard-accessible across app surfaces and responsive layouts
 - Existing chat and video workflows are unchanged
+
+## Stage 5 increment
+Stage 5 adds an optional Mentor response style to the existing grounded Q&A experience. The [Stage 5 plan](../ai/roadmaps/complete/2026-12-21-high-level-plan-stage-5.md) records the scope and decisions.
+
+### Added to scope
+- A visible Lecture / Mentor toggle, defaulting to Lecture and remembered in the current browser
+- Mentor answers that explain a course concept before optionally offering one focused understanding check or practice challenge
+- Constructive feedback on a student's response without an automatic follow-up question or task
+
+### Still out of scope (Stage 5)
+- Separate tutoring agents, models, classifiers, automatic grading, scores, or learner profiles
+- Server-side preferences, accounts, saved conversations, or cross-device sync
+- Changes to transcript retrieval, citations, or video behavior
+
+### Stage 5 success criteria
+- Lecture mode preserves the existing response behavior; the mode choice applies to new requests
+- A Mentor check or challenge is one-concept, answerable from the explanation, and neither trivial nor overly complex
+- A student's response receives specific feedback without an unsolicited next question or challenge
+- Both modes retain transcript grounding and existing source citations

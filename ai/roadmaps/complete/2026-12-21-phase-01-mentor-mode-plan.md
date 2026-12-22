@@ -79,10 +79,10 @@ Keep the implementation in the current frontend and backend. Do not add packages
 - Focused backend/frontend tests and the frontend production build succeed.
 
 ## Deliverables
-- [ ] Accessible Lecture / Mentor toggle with browser-local preference.
-- [ ] Mode-aware `/ask` behavior with Lecture as the unchanged default.
-- [ ] Focused coverage for explanation-grounded difficulty and feedback without an automatic loop.
-- [ ] Verified production build and end-to-end manual checks.
+- [x] Accessible Lecture / Mentor toggle with browser-local preference.
+- [x] Mode-aware `/ask` behavior with Lecture as the unchanged default.
+- [x] Focused coverage for explanation-grounded difficulty and feedback without an automatic loop.
+- [x] Verified production build and end-to-end manual checks.
 
 ## Status
-Planning is approved. No application code has been changed as part of creating this plan.
+Implementation and verification are complete. See the matching roadmap and Stage 5 high-level plan for completed milestones.

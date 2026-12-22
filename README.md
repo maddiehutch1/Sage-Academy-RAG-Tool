@@ -2,6 +2,8 @@
 
 A prototype that lets students ask questions about course content and receive answers grounded in real lecture transcripts — with source citations back to the exact video and timestamp.
 
+Students can choose **Lecture** for a direct answer or **Mentor** for an explanation followed by one manageable understanding check or practice challenge when appropriate. Mentor mode gives feedback when students respond, without automatically continuing the quiz.
+
 **Courses indexed:** IS 5200: Introduction to Cloud Computing · DATA 2100: Data and Information in Business
 
 ---

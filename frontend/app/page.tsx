@@ -5,6 +5,13 @@ import ChatThread, { type ThreadTurn } from "./ChatThread";
 import { buildVideoIframeSrc } from "./SourceCards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+const RESPONSE_MODE_STORAGE_KEY = "sage-response-mode";
+
+type ResponseMode = "lecture" | "mentor";
+
+function isResponseMode(value: string | null): value is ResponseMode {
+  return value === "lecture" || value === "mentor";
+}
 
 interface VideoSummary {
   video_id: string;
@@ -20,6 +27,7 @@ interface CourseLibrary {
 }
 
 export default function HomePage() {
+  const [responseMode, setResponseMode] = useState<ResponseMode>("lecture");
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<ThreadTurn[]>([]);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
@@ -36,6 +44,16 @@ export default function HomePage() {
     video: VideoSummary;
     courseName: string;
   } | null>(null);
+
+  useEffect(() => {
+    let storedMode: string | null = null;
+    try {
+      storedMode = window.localStorage.getItem(RESPONSE_MODE_STORAGE_KEY);
+    } catch {
+      storedMode = null;
+    }
+    if (isResponseMode(storedMode)) setResponseMode(storedMode);
+  }, []);
 
   useEffect(() => {
     fetch(`${API_URL}/videos`)
@@ -59,6 +77,15 @@ export default function HomePage() {
     return () => window.removeEventListener("keydown", handler);
   }, [selectedVideo]);
 
+  function handleResponseModeChange(nextMode: ResponseMode) {
+    setResponseMode(nextMode);
+    try {
+      window.localStorage.setItem(RESPONSE_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // The selected mode still applies for this page when browser storage is unavailable.
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const q = question.trim();
@@ -78,7 +105,7 @@ export default function HomePage() {
       const res = await fetch(`${API_URL}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, history }),
+        body: JSON.stringify({ question: q, history, mode: responseMode }),
       });
 
       if (!res.ok) {
@@ -262,6 +289,8 @@ export default function HomePage() {
         error={error}
         onSubmit={handleSubmit}
         onNewThread={handleNewThread}
+        responseMode={responseMode}
+        onResponseModeChange={handleResponseModeChange}
       />
 
       {selectedVideo && (

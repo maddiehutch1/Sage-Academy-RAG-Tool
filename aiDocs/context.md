@@ -53,7 +53,7 @@ Stage 4 keeps Sage as the same grounded course Q&A tool and adds a user-requeste
 
 Planning docs: [Stage 4 plan](../ai/roadmaps/2026-09-30-high-level-plan-stage-4.md), [Phase 1 plan](../ai/roadmaps/2026-09-30-phase-01-dark-mode-plan.md), and [roadmap](../ai/roadmaps/2026-09-30-phase-01-dark-mode-roadmap.md).
 
-## Stage 5 (iteration 5)
+## Stage 5 (iteration 5, complete)
 Stage 5 keeps Sage's transcript-grounded Q&A and adds an optional Mentor response style alongside the existing Lecture behavior.
 
 - Lecture mode remains the default and preserves current answers.
@@ -62,7 +62,7 @@ Stage 5 keeps Sage's transcript-grounded Q&A and adds an optional Mentor respons
 - After a student responds, Sage gives constructive feedback without another unsolicited question or challenge.
 - Reuse retrieval, the current answer model, conversation history, and citations. No separate tutoring agent, grading, learner profile, accounts, or server-side preference storage.
 
-Planning docs: [Stage 5 plan](../ai/roadmaps/2026-12-21-high-level-plan-stage-5.md), [Phase 1 plan](../ai/roadmaps/2026-12-21-phase-01-mentor-mode-plan.md), and [roadmap](../ai/roadmaps/2026-12-21-phase-01-mentor-mode-roadmap.md).
+Implementation and verification are complete. Planning docs: [Stage 5 plan](../ai/roadmaps/complete/2026-12-21-high-level-plan-stage-5.md), [Phase 1 plan](../ai/roadmaps/complete/2026-12-21-phase-01-mentor-mode-plan.md), and [roadmap](../ai/roadmaps/complete/2026-12-21-phase-01-mentor-mode-roadmap.md).
 
 ## Alignment with the rest of the docs
 - [aiDocs/mvp.md](mvp.md): defines the v0.1 scope, demo goals, and success criteria, plus earlier stage increments
@@ -73,7 +73,7 @@ Planning docs: [Stage 5 plan](../ai/roadmaps/2026-12-21-high-level-plan-stage-5.
 - [ai/roadmaps/2026-09-11-high-level-plan-stage-2.md](../ai/roadmaps/2026-09-11-high-level-plan-stage-2.md): Stage 2 phased plan
 - [ai/roadmaps/2026-09-12-high-level-plan-stage-3.md](../ai/roadmaps/2026-09-12-high-level-plan-stage-3.md): Stage 3 phased plan
 - [ai/roadmaps/2026-09-30-high-level-plan-stage-4.md](../ai/roadmaps/2026-09-30-high-level-plan-stage-4.md): Stage 4 phased plan (appearance preferences)
-- [ai/roadmaps/2026-12-21-high-level-plan-stage-5.md](../ai/roadmaps/2026-12-21-high-level-plan-stage-5.md): Stage 5 phased plan (Lecture and Mentor response modes)
+- [ai/roadmaps/complete/2026-12-21-high-level-plan-stage-5.md](../ai/roadmaps/complete/2026-12-21-high-level-plan-stage-5.md): Stage 5 phased plan (Lecture and Mentor response modes)
 
 ## Behavior
 Whenever creating plan docs and roadmap docs, always save them in ai/roadmaps. Prefix the name with the date. Add a note that we need to avoid over-engineering, cruft, and legacy-compatibility features in this clean code project. Make sure they reference each other.

@@ -2,6 +2,14 @@
 
 This file is a concise record of project changes as the Sage Academy RAG Tool evolves. Each entry should remain short and point back to the source planning document that informed the change.
 
+## 2026-12-21 — Stage 5 complete (Lecture and Mentor response modes)
+
+- **UI:** Added a visible Lecture / Mentor toggle in empty and active chat. Lecture is the default; the selected mode is remembered in the current browser and sent with each `/ask` request.
+- **Mentor behavior:** Preserved the Lecture prompt and added Mentor guidance for answer-first explanations, one appropriately scoped check or practice challenge, and constructive feedback without an automatic quiz loop. No exercise is added without relevant transcript content.
+- **Verification:** Five focused backend unit tests pass; production frontend build succeeds. Browser checks confirmed mode persistence, request propagation, and non-overlapping controls at mobile width.
+- **Docs:** Updated README, MVP, architecture, and context. Stage 5 plan and Phase 1 plan/roadmap moved to `ai/roadmaps/complete/`.
+- **Source:** [Stage 5 plan](../ai/roadmaps/complete/2026-12-21-high-level-plan-stage-5.md), [Phase 1 plan](../ai/roadmaps/complete/2026-12-21-phase-01-mentor-mode-plan.md), and [roadmap](../ai/roadmaps/complete/2026-12-21-phase-01-mentor-mode-roadmap.md).
+
 ## 2026-09-30 — Stage 4 planned (dark mode and appearance settings)
 
 - **User request:** Add a dark appearance option to Sage.

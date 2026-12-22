@@ -1,12 +1,12 @@
 """
-Answer generation layer for Phase 3.
+Answer generation layer for grounded course Q&A.
 
-Takes retrieved transcript chunks and the original question,
-builds a grounded prompt, and returns a GPT-generated answer
-together with source citation metadata.
+Takes retrieved transcript chunks, the original question, and a response mode;
+returns a grounded answer together with source citation metadata.
 """
 
 import os
+from typing import Literal
 from openai import OpenAI
 from dotenv import load_dotenv
 from db import get_conn
@@ -35,6 +35,29 @@ When the student asks how to write code, a structure, or a layout:
 2. Then give a generic reusable example that is not that same scenario, unless they asked for that scenario.
 Do not let a lecture-specific domain (foods, a named demo dataset, etc.) become the student's template.
 For other questions, stay tightly grounded in the excerpts and do not invent extra examples.
+"""
+
+MENTOR_SYSTEM_PROMPT = SYSTEM_PROMPT + """\
+
+In Mentor mode, keep the same transcript grounding and answer the student's current question first.
+When the student appears to be responding to the check or challenge in the immediately preceding
+assistant turn, use that turn to understand the attempt; this is the only exception to the prior-turn
+instruction above.
+For a substantive answer, explain the concept and the steps needed to use it before optionally
+adding one brief understanding check OR one small practice challenge, not both. Choose only one
+when it genuinely helps the student apply the explanation; otherwise finish without a prompt.
+The check or challenge must be about one concept, have one clear task, and be answerable using
+the explanation you just gave. Do not make it a trivial repeat of a phrase, a multi-step assignment,
+or dependent on unstated prerequisites or outside knowledge. A simple new scenario may be used
+to practice a rule explained in the answer, but label it as practice rather than a lecture example.
+
+If the latest user message appears to answer a check or challenge in the immediately preceding
+assistant turn, give specific, constructive feedback: identify what is right and clarify any
+mistake with a useful correction. Do not ask another question or assign another task in that
+response. If the student says they are unsure, offer a brief hint or explanation, not another
+question or task. Resume offering a check or challenge only if the student explicitly asks to
+continue practicing or asks a new content question. Do not add a check or challenge when the
+transcript excerpts do not support the answer.
 """
 
 
@@ -88,6 +111,7 @@ def generate_answer(
     question: str,
     chunks: list[dict],
     history: list | None = None,
+    mode: Literal["lecture", "mentor"] = "lecture",
 ) -> dict:
     """
     Call the LLM with the retrieved context and return:
@@ -109,7 +133,8 @@ def generate_answer(
     context = _format_context(chunks)
     user_message = f"Transcript excerpts:\n\n{context}\n\nStudent question: {question}"
 
-    messages: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    system_prompt = MENTOR_SYSTEM_PROMPT if mode == "mentor" else SYSTEM_PROMPT
+    messages: list[dict] = [{"role": "system", "content": system_prompt}]
     for item in history or []:
         messages.append({"role": item["role"], "content": item["content"]})
     messages.append({"role": "user", "content": user_message})

@@ -88,8 +88,9 @@ The system has five main layers:
    - Finds the most relevant chunks using similarity search
 
 4. Generation layer
-   - Sends the retrieved context and the question to the LLM
-   - Produces a concise answer with source attribution
+   - Sends the retrieved context, question, recent history, and selected response mode to the LLM
+   - Uses the existing grounded answer prompt for Lecture mode and concise mentoring instructions for Mentor mode
+   - Produces an answer with source attribution; Mentor mode may add one explanation-grounded check or practice challenge
 
 5. Presentation layer
    - Displays the question form
@@ -103,10 +104,11 @@ The system has five main layers:
 2. The transcript is split into chunks.
 3. Each chunk is embedded and stored with metadata.
 4. A student enters a question in the web app.
-5. The question is embedded and compared with stored chunks.
-6. The most relevant chunks are retrieved.
-7. Those chunks are passed to the LLM along with the original question.
-8. The system returns:
+5. The browser sends the question, recent thread history, and selected Lecture / Mentor mode to the API. The mode preference is stored in that browser only.
+6. The question is embedded and compared with stored chunks.
+7. The most relevant chunks are retrieved.
+8. Those chunks and the selected response style are passed to the existing answer-generation call.
+9. The system returns:
    - a concise answer
    - the best matching video
    - a timestamp or time range

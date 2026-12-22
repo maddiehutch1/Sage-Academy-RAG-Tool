@@ -33,6 +33,7 @@ class HistoryMessage(BaseModel):
 class AskRequest(BaseModel):
     question: str
     history: list[HistoryMessage] = []
+    mode: Literal["lecture", "mentor"] = "lecture"
 
 
 class NeighborVideo(BaseModel):
@@ -96,7 +97,12 @@ def ask(body: AskRequest):
         )
 
     history_payload = [{"role": msg.role, "content": msg.content} for msg in history]
-    result = generate_answer(question, chunks, history=history_payload)
+    result = generate_answer(
+        question,
+        chunks,
+        history=history_payload,
+        mode=body.mode,
+    )
 
     _log_question(question, result["answer"], chunks[0])
 
