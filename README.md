@@ -2,7 +2,7 @@
 
 A prototype that lets students ask questions about course content and receive answers grounded in real lecture transcripts — with source citations back to the exact video and timestamp.
 
-**Courses indexed:** IS 3600: Introduction to Cloud Computing · DATA 2100: Data and Information in Business
+**Courses indexed:** IS 5200: Introduction to Cloud Computing · DATA 2100: Data and Information in Business
 
 ---
 
@@ -119,7 +119,7 @@ Transcripts live in `data/transcripts/` organized by course:
 ```
 data/transcripts/
   DATA2100/    ← all DATA 2100 .srt, .dfxp, and .json sidecar files
-  IS3600/      ← all IS 3600 .srt and .json sidecar files
+  IS5200/      ← all IS 5200 .srt and .json sidecar files
 ```
 
 Two transcript formats are supported:
@@ -133,7 +133,7 @@ Each transcript file needs a companion `.json` sidecar **in the same folder** wi
 
 ```json
 {
-  "course": "IS 3600: Introduction to Cloud Computing",
+  "course": "IS 5200: Introduction to Cloud Computing",
   "video": "Lecture 4: EC2",
   "source_url": "https://www.kaltura.com/..."
 }
@@ -203,7 +203,9 @@ Latest result (2026-07-16): 8/8 questions, 0 weak retrieval flags.
 backend/          FastAPI app (main.py, retrieval.py, answer.py, db.py)
 data/transcripts/
   DATA2100/       DATA 2100 transcripts (.srt, .dfxp) + JSON sidecar metadata
-  IS3600/         IS 3600 transcripts (.srt) + JSON sidecar metadata
+  IS5200/         IS 5200 transcripts (.srt) + JSON sidecar metadata
+data/ingest_transcripts_complete/
+  IS5200/         successfully ingested IS 5200 transcripts and sidecars
 db/               schema.sql (applied automatically by Docker on first run)
 frontend/         Next.js app (app/page.tsx is the main UI)
 scripts/
@@ -222,7 +224,7 @@ aiDocs/           architecture, context, PRD, changelog
 
 ## Adding transcripts in the future
 
-1. Drop the `.srt` or `.dfxp` file into the appropriate subfolder (`data/transcripts/DATA2100/` or `data/transcripts/IS3600/`).
+1. Drop the `.srt` or `.dfxp` file into the appropriate subfolder (`data/transcripts/DATA2100/` or `data/transcripts/IS5200/`).
 2. Create a matching `.json` sidecar in the same folder with `course`, `video`, and `source_url` fields.
 3. Run `python scripts/ingest.py`.
 
@@ -232,8 +234,8 @@ aiDocs/           architecture, context, PRD, changelog
 
 These were identified during development and deferred intentionally:
 
-- **Eval coverage for DATA 2100** — `tests/eval_questions.json` only covers IS 3600 topics. Adding SQL, Python, and Excel questions would validate DATA 2100 retrieval quality.
+- **Eval coverage for DATA 2100** — `tests/eval_questions.json` only covers IS 5200 topics. Adding SQL, Python, and Excel questions would validate DATA 2100 retrieval quality.
 - **Prompt tuning for edge cases** — questions about topics covered lightly in a single lecture sometimes produce conservative answers. A revised system prompt or a reranking step could help.
 - **Course filter in the UI** — students can't currently restrict questions to one course. A dropdown would improve relevance for cross-course deployments.
-- **Missing IS 3600 lectures** — lectures 15, 16, 25, and 28 are not yet indexed. Adding those transcripts would close gaps.
+- **Missing IS 5200 lectures** — lectures 15, 16, 25, and 28 are not yet indexed. Adding those transcripts would close gaps.
 - **Authentication** — the API has no auth. Fine for a prototype; needs a gate before any wider rollout.

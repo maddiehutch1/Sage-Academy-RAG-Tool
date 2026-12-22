@@ -268,7 +268,7 @@ A simple MVP can use the following concepts:
   - DATA 2100: Data and Information in Business (43)
   - DATA 5300: Database Management (25)
   - DATA 5400: Advanced Data Visualization (63)
-  - IS 3600: Introduction to Cloud Computing (27)
+  - IS 5200: Introduction to Cloud Computing (27)
 
 ## Stage 3 (complete)
 YouTube is a second host for the same `videos.source_url` string, not a second pipeline. Planning: [ai/roadmaps/2026-09-12-high-level-plan-stage-3.md](../ai/roadmaps/2026-09-12-high-level-plan-stage-3.md).
