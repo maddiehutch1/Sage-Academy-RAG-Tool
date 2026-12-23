@@ -117,11 +117,13 @@ Stage 5 adds an optional Mentor response style to the existing grounded Q&A expe
 - A visible Lecture / Mentor toggle, defaulting to Lecture and remembered in the current browser
 - Mentor answers that explain a course concept before optionally offering one focused understanding check or practice challenge
 - Constructive feedback on a student's response without an automatic follow-up question or task
+- Short, topic-appropriate practice: conceptual checks for conceptual topics and small, submit-for-feedback coding tasks for coding topics
+- A code-entry toggle in the Mentor composer; source videos are hidden on feedback responses and remain available for content answers
 
 ### Still out of scope (Stage 5)
 - Separate tutoring agents, models, classifiers, automatic grading, scores, or learner profiles
 - Server-side preferences, accounts, saved conversations, or cross-device sync
-- Changes to transcript retrieval, citations, or video behavior
+- Changes to transcript retrieval or citations in Lecture mode
 
 ### Stage 5 success criteria
 - Lecture mode preserves the existing response behavior; the mode choice applies to new requests

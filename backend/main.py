@@ -58,6 +58,7 @@ class Source(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     sources: list[Source]
+    response_kind: Optional[Literal["answer", "practice", "feedback"]] = None
 
 
 class VideoSummary(BaseModel):
@@ -106,7 +107,15 @@ def ask(body: AskRequest):
 
     _log_question(question, result["answer"], chunks[0])
 
-    return AskResponse(answer=result["answer"], sources=result["sources"])
+    sources = result["sources"]
+    if body.mode == "mentor" and result.get("response_kind") == "feedback":
+        sources = []
+
+    return AskResponse(
+        answer=result["answer"],
+        sources=sources,
+        response_kind=result.get("response_kind"),
+    )
 
 
 @app.get("/videos", response_model=list[CourseWithVideos])

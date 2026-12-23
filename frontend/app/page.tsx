@@ -113,10 +113,19 @@ export default function HomePage() {
         throw new Error(detail?.detail ?? `Request failed (${res.status})`);
       }
 
-      const data: { answer: string; sources: ThreadTurn["sources"] } = await res.json();
+      const data: {
+        answer: string;
+        sources: ThreadTurn["sources"];
+        response_kind?: "answer" | "practice" | "feedback";
+      } = await res.json();
       setTurns((prev) => [
         ...prev,
-        { question: q, answer: data.answer, sources: data.sources },
+        {
+          question: q,
+          answer: data.answer,
+          sources: data.sources,
+          responseKind: data.response_kind,
+        },
       ]);
       setPendingQuestion(null);
     } catch (err) {

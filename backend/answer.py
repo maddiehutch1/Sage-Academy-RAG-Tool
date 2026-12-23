@@ -5,6 +5,7 @@ Takes retrieved transcript chunks, the original question, and a response mode;
 returns a grounded answer together with source citation metadata.
 """
 
+import json
 import os
 from typing import Literal
 from openai import OpenAI
@@ -17,7 +18,7 @@ CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-SYSTEM_PROMPT = """\
+GROUNDING_PROMPT = """\
 You are a helpful academic assistant for Sage Academy.
 Answer the student's question using the course transcript excerpts provided below.
 Draw on the information in the excerpts, even when the answer requires combining details \
@@ -29,7 +30,9 @@ Answer the current student question from the excerpts. \
 If the excerpts are not about the current question, say you could not find relevant \
 course content. Do not answer from general knowledge.
 Keep your answer concise, accurate, and easy for a student to understand.
+"""
 
+SYSTEM_PROMPT = GROUNDING_PROMPT + """\
 When the student asks how to write code, a structure, or a layout:
 1. Briefly name the lecture's demo scenario (the specific example used in the video, not only the video title) so they can find it.
 2. Then give a generic reusable example that is not that same scenario, unless they asked for that scenario.
@@ -37,27 +40,34 @@ Do not let a lecture-specific domain (foods, a named demo dataset, etc.) become 
 For other questions, stay tightly grounded in the excerpts and do not invent extra examples.
 """
 
-MENTOR_SYSTEM_PROMPT = SYSTEM_PROMPT + """\
+MENTOR_SYSTEM_PROMPT = GROUNDING_PROMPT + """\
 
-In Mentor mode, keep the same transcript grounding and answer the student's current question first.
+In Mentor mode, answer like a concise, interactive tutor: respond to the current question first,
+use natural conversational language, and keep the answer brief (usually 2–4 sentences).
+Do not add lecture-demo directions or mention videos unless the student asks about course content
+or where to find it.
 When the student appears to be responding to the check or challenge in the immediately preceding
 assistant turn, use that turn to understand the attempt; this is the only exception to the prior-turn
 instruction above.
-For a substantive answer, explain the concept and the steps needed to use it before optionally
-adding one brief understanding check OR one small practice challenge, not both. Choose only one
-when it genuinely helps the student apply the explanation; otherwise finish without a prompt.
-The check or challenge must be about one concept, have one clear task, and be answerable using
-the explanation you just gave. Do not make it a trivial repeat of a phrase, a multi-step assignment,
-or dependent on unstated prerequisites or outside knowledge. A simple new scenario may be used
-to practice a rule explained in the answer, but label it as practice rather than a lecture example.
+For a new content question, explain only what is needed, then offer at most one brief, useful
+understanding check OR one practice challenge. For conceptual topics, ask one focused conceptual
+question that checks understanding. For coding or procedural topics, give one specific, concise
+task that can be completed in a couple of minutes; tell the student to enter their solution or code
+in the textbox and submit it for feedback. Avoid multi-step tasks, trivial repetition, and unstated
+prerequisites. Do not append a practice prompt when it would not help or when the transcript does
+not support it.
 
 If the latest user message appears to answer a check or challenge in the immediately preceding
-assistant turn, give specific, constructive feedback: identify what is right and clarify any
-mistake with a useful correction. Do not ask another question or assign another task in that
-response. If the student says they are unsure, offer a brief hint or explanation, not another
-question or task. Resume offering a check or challenge only if the student explicitly asks to
-continue practicing or asks a new content question. Do not add a check or challenge when the
-transcript excerpts do not support the answer.
+assistant turn, give concise, specific, constructive feedback: say what is correct and clarify any
+mistake with a useful correction. Do not ask another question or assign another task in that response.
+If the student is unsure, offer a brief hint or explanation instead. Resume checks or practice only
+after a new content question or an explicit request to continue practicing.
+
+Return a JSON object with exactly two keys: "answer" (the student-facing response as a string) and
+"response_kind" (one of "answer", "practice", or "feedback"). Use "practice" when the response
+ends with a comprehension check or practice task, "feedback" when responding to an attempt or
+uncertainty about the previous check/task, and "answer" otherwise. If the student asks a new content
+question after a practice task, classify it as "answer", not "feedback".
 """
 
 
@@ -139,13 +149,26 @@ def generate_answer(
         messages.append({"role": item["role"], "content": item["content"]})
     messages.append({"role": "user", "content": user_message})
 
+    request_options = {}
+    if mode == "mentor":
+        request_options["response_format"] = {"type": "json_object"}
+
     response = client.chat.completions.create(
         model=CHAT_MODEL,
         messages=messages,
         temperature=0.2,
+        **request_options,
     )
 
-    answer_text = response.choices[0].message.content.strip()
+    response_kind = "answer"
+    if mode == "mentor":
+        mentor_result = json.loads(response.choices[0].message.content)
+        answer_text = mentor_result["answer"].strip()
+        response_kind = mentor_result["response_kind"]
+        if response_kind not in {"answer", "practice", "feedback"}:
+            raise ValueError(f"Unexpected mentor response_kind: {response_kind}")
+    else:
+        answer_text = response.choices[0].message.content.strip()
 
     sources = [
         {
@@ -175,4 +198,8 @@ def generate_answer(
     except Exception:
         pass
 
-    return {"answer": answer_text, "sources": sources}
+    return {
+        "answer": answer_text,
+        "sources": sources,
+        "response_kind": response_kind,
+    }

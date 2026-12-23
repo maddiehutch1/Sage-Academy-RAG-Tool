@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import AppearanceMenu from "./AppearanceMenu";
 import SourceCards, { type Source } from "./SourceCards";
@@ -9,6 +9,7 @@ export interface ThreadTurn {
   question: string;
   answer: string;
   sources: Source[];
+  responseKind?: "answer" | "practice" | "feedback";
 }
 
 type ResponseMode = "lecture" | "mentor";
@@ -80,23 +81,54 @@ function Composer({
   loading,
   onSubmit,
   textareaRef,
+  responseMode,
 }: {
   question: string;
   onQuestionChange: (value: string) => void;
   loading: boolean;
   onSubmit: (e: React.FormEvent) => void;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
+  responseMode: ResponseMode;
 }) {
+  const [codeInput, setCodeInput] = useState(false);
   return (
     <form onSubmit={onSubmit} className="w-full">
+      {responseMode === "mentor" && (
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Answer a question or submit your practice for feedback.
+          </p>
+          <button
+            type="button"
+            aria-pressed={codeInput}
+            onClick={() => setCodeInput((enabled) => !enabled)}
+            className={`rounded-md border px-2.5 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${
+              codeInput
+                ? "border-sage-400 bg-sage-50 text-sage-700 dark:bg-sage-900/50 dark:text-sage-300"
+                : "border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            }`}
+          >
+            {codeInput ? "Code input on" : "Enter code"}
+          </button>
+        </div>
+      )}
       <textarea
         ref={textareaRef}
         autoFocus
-        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm shadow-sm
+        spellCheck={!codeInput}
+        className={`w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm shadow-sm
              focus:outline-none focus:ring-2 focus:ring-sage-400 resize-none placeholder-gray-400
-             dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500"
+             dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500 ${
+               codeInput ? "font-mono text-xs" : ""
+             }`}
         rows={3}
-        placeholder="e.g. What is the difference between IaaS, PaaS, and SaaS?"
+        placeholder={
+          responseMode === "mentor"
+            ? codeInput
+              ? "Write or paste your code here, then submit for feedback."
+              : "Type your answer or ask a course question…"
+            : "e.g. What is the difference between IaaS, PaaS, and SaaS?"
+        }
         value={question}
         onChange={(e) => onQuestionChange(e.target.value)}
         onKeyDown={(e) => {
@@ -120,7 +152,9 @@ function Composer({
               Thinking…
             </>
           ) : (
-            "Ask Sage"
+            responseMode === "mentor" && codeInput
+              ? "Submit for feedback"
+              : "Ask Sage"
           )}
         </button>
       </div>
@@ -295,6 +329,7 @@ export default function ChatThread({
             loading={loading}
             onSubmit={onSubmit}
             textareaRef={textareaRef}
+            responseMode={responseMode}
           />
         </div>
         {error && <div className="w-full max-w-2xl mt-6">{errorBanner}</div>}
@@ -333,9 +368,11 @@ export default function ChatThread({
                   <h2 className="text-xs font-semibold uppercase tracking-widest text-sage-500 mb-3 dark:text-sage-300">
                     Answer
                   </h2>
-                  <AssistantBody answer={turn.answer} empty={turn.sources.length === 0} />
+                  <AssistantBody answer={turn.answer} empty={!turn.answer.trim()} />
                 </div>
-                <SourceCards sources={turn.sources} />
+                {turn.responseKind !== "feedback" && (
+                  <SourceCards sources={turn.sources} />
+                )}
               </div>
             );
           })}
@@ -367,6 +404,7 @@ export default function ChatThread({
             loading={loading}
             onSubmit={onSubmit}
             textareaRef={textareaRef}
+            responseMode={responseMode}
           />
         </div>
       </div>
