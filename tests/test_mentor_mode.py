@@ -37,6 +37,43 @@ class AskModeTests(unittest.TestCase):
 
         self.assertEqual(generate_answer.call_args.kwargs["mode"], "mentor")
 
+    def test_practice_submission_retrieves_from_original_question(self):
+        history = [
+            main.HistoryMessage(role="user", content="What is a for loop?"),
+            main.HistoryMessage(
+                role="assistant",
+                content="### Practice challenge\nWrite a loop that prints 1 through 5.",
+            ),
+        ]
+        with (
+            patch.object(
+                main,
+                "retrieve_chunks",
+                return_value=[{"chunk_text": "for loops repeat code"}],
+            ) as retrieve_chunks,
+            patch.object(
+                main,
+                "generate_answer",
+                return_value={
+                    "answer": "Your loop stops early.",
+                    "sources": [],
+                    "response_kind": "feedback",
+                    "practice_type": None,
+                },
+            ),
+            patch.object(main, "_log_question"),
+        ):
+            main.ask(
+                main.AskRequest(
+                    question="for (let i = 1; i < 5; i++) console.log(i)",
+                    history=history,
+                    mode="mentor",
+                    practice_response=True,
+                )
+            )
+
+        retrieve_chunks.assert_called_once_with("What is a for loop?")
+
     def test_mentor_feedback_hides_sources_but_content_answers_keep_them(self):
         sources = [
             main.Source(
@@ -48,9 +85,10 @@ class AskModeTests(unittest.TestCase):
                 excerpt="Relevant course content.",
             )
         ]
-        for response_kind, expected_sources in (
-            ("feedback", []),
-            ("answer", sources),
+        for response_kind, practice_type, expected_sources in (
+            ("feedback", None, []),
+            ("answer", None, sources),
+            ("practice", "code", sources),
         ):
             with (
                 patch.object(main, "retrieve_chunks", return_value=[{"chunk_text": "content"}]),
@@ -61,6 +99,7 @@ class AskModeTests(unittest.TestCase):
                         "answer": "Mentor response.",
                         "sources": sources,
                         "response_kind": response_kind,
+                        "practice_type": practice_type,
                     },
                 ),
                 patch.object(main, "_log_question"),
@@ -71,6 +110,7 @@ class AskModeTests(unittest.TestCase):
 
             self.assertEqual(response.sources, expected_sources)
             self.assertEqual(response.response_kind, response_kind)
+            self.assertEqual(response.practice_type, practice_type)
 
     def test_no_retrieved_content_does_not_generate_a_mentor_exercise(self):
         with (
@@ -97,7 +137,7 @@ class AnswerModeTests(unittest.TestCase):
             choices=[
                 SimpleNamespace(
                     message=SimpleNamespace(
-                        content='{"answer":"A grounded answer.","response_kind":"feedback"}'
+                        content='{"answer":"A grounded answer.","response_kind":"feedback","practice_type":null}'
                     )
                 )
             ]
@@ -125,9 +165,13 @@ class AnswerModeTests(unittest.TestCase):
 
         messages = create_completion.call_args.kwargs["messages"]
         system_prompt = messages[0]["content"]
-        self.assertIn("one brief, useful", system_prompt)
+        self.assertIn("For EVERY new, answerable content question", system_prompt)
         self.assertIn("a couple of minutes", system_prompt)
-        self.assertIn("submit it for feedback", system_prompt)
+        self.assertIn("value by value, and compare", system_prompt)
+        self.assertIn("actual versus expected result", system_prompt)
+        self.assertIn("through 5", system_prompt)
+        self.assertIn("### Practice challenge", system_prompt)
+        self.assertIn("the student to explain, compare, classify,", system_prompt)
         self.assertIn("Do not ask another question or assign another task", system_prompt)
         self.assertEqual(messages[1:3], history)
         self.assertIn("Student question: Is this right?", messages[-1]["content"])
@@ -170,6 +214,51 @@ class AnswerModeTests(unittest.TestCase):
 
         self.assertEqual(result["answer"], "A grounded answer.")
         self.assertEqual(result["response_kind"], "feedback")
+        self.assertIsNone(result["practice_type"])
+
+    def test_mentor_practice_returns_the_practice_type(self):
+        completion = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(
+                        content='{"answer":"### Practice challenge\\nWrite a loop.","response_kind":"practice","practice_type":"code"}'
+                    )
+                )
+            ]
+        )
+        with (
+            patch.object(answer, "get_conn", side_effect=RuntimeError("database not needed")),
+            patch.object(
+                answer.client.chat.completions,
+                "create",
+                return_value=completion,
+            ),
+        ):
+            result = answer.generate_answer("What is a for loop?", [self.chunk], mode="mentor")
+
+        self.assertEqual(result["response_kind"], "practice")
+        self.assertEqual(result["practice_type"], "code")
+
+    def test_mentor_rejects_inconsistent_practice_metadata(self):
+        completion = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(
+                        content='{"answer":"Try this.","response_kind":"practice","practice_type":null}'
+                    )
+                )
+            ]
+        )
+        with (
+            patch.object(answer, "get_conn", side_effect=RuntimeError("database not needed")),
+            patch.object(
+                answer.client.chat.completions,
+                "create",
+                return_value=completion,
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError, "disagree"):
+                answer.generate_answer("What is a for loop?", [self.chunk], mode="mentor")
 
 
 if __name__ == "__main__":

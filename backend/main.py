@@ -34,6 +34,7 @@ class AskRequest(BaseModel):
     question: str
     history: list[HistoryMessage] = []
     mode: Literal["lecture", "mentor"] = "lecture"
+    practice_response: bool = False
 
 
 class NeighborVideo(BaseModel):
@@ -59,6 +60,7 @@ class AskResponse(BaseModel):
     answer: str
     sources: list[Source]
     response_kind: Optional[Literal["answer", "practice", "feedback"]] = None
+    practice_type: Optional[Literal["code", "conceptual"]] = None
 
 
 class VideoSummary(BaseModel):
@@ -87,9 +89,22 @@ def ask(body: AskRequest):
 
     history = body.history[-HISTORY_CAP:]
     prior_user = [msg.content for msg in history if msg.role == "user"]
-    previous_question = retrieval_anchor(question, prior_user)
+    if body.practice_response and body.mode != "mentor":
+        raise HTTPException(
+            status_code=400,
+            detail="Practice responses are only supported in Mentor mode.",
+        )
 
-    chunks = retrieve_chunks(question, previous_question=previous_question)
+    if body.practice_response:
+        if not prior_user:
+            raise HTTPException(
+                status_code=400,
+                detail="A practice response must include its original question in history.",
+            )
+        chunks = retrieve_chunks(prior_user[-1])
+    else:
+        previous_question = retrieval_anchor(question, prior_user)
+        chunks = retrieve_chunks(question, previous_question=previous_question)
     if not chunks:
         return AskResponse(
             answer="I wasn't able to find relevant course content for that question. "
@@ -115,6 +130,7 @@ def ask(body: AskRequest):
         answer=result["answer"],
         sources=sources,
         response_kind=result.get("response_kind"),
+        practice_type=result.get("practice_type"),
     )
 
 

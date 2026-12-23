@@ -115,8 +115,8 @@ Stage 5 adds an optional Mentor response style to the existing grounded Q&A expe
 
 ### Added to scope
 - A visible Lecture / Mentor toggle, defaulting to Lecture and remembered in the current browser
-- Mentor answers that explain a course concept before optionally offering one focused understanding check or practice challenge
-- Constructive feedback on a student's response without an automatic follow-up question or task
+- Mentor answers that explain a course concept and include one focused understanding check or practice challenge for new, answerable content questions
+- Constructive feedback that checks each submitted solution against every explicit requirement, without an automatic follow-up question or task
 - Short, topic-appropriate practice: conceptual checks for conceptual topics and small, submit-for-feedback coding tasks for coding topics
 - A code-entry toggle in the Mentor composer; source videos are hidden on feedback responses and remain available for content answers
 

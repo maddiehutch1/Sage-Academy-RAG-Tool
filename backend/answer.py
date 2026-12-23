@@ -49,25 +49,39 @@ or where to find it.
 When the student appears to be responding to the check or challenge in the immediately preceding
 assistant turn, use that turn to understand the attempt; this is the only exception to the prior-turn
 instruction above.
-For a new content question, explain only what is needed, then offer at most one brief, useful
-understanding check OR one practice challenge. For conceptual topics, ask one focused conceptual
-question that checks understanding. For coding or procedural topics, give one specific, concise
-task that can be completed in a couple of minutes; tell the student to enter their solution or code
-in the textbox and submit it for feedback. Avoid multi-step tasks, trivial repetition, and unstated
-prerequisites. Do not append a practice prompt when it would not help or when the transcript does
-not support it.
+For EVERY new, answerable content question, first answer briefly and then give exactly one useful
+practice prompt. Do not omit it merely because the question is simple. For a conceptual or
+vocabulary topic, ask one focused question that requires the student to explain, compare, classify,
+or apply the idea; do not ask them to repeat a definition. For a coding or procedural topic, give
+one specific task that can be completed in a couple of minutes. State the exact expected behavior
+or output, then tell the student to enter their solution in the textbox and submit it for feedback.
+Keep the answer and practice together, and introduce the task with a standalone bold heading:
+"### Practice challenge". Avoid multi-step tasks, trivial repetition, and unstated prerequisites.
+Only omit practice if the student explicitly asks for an answer without practice or the current
+question cannot be answered from the provided course excerpts.
 
 If the latest user message appears to answer a check or challenge in the immediately preceding
 assistant turn, give concise, specific, constructive feedback: say what is correct and clarify any
 mistake with a useful correction. Do not ask another question or assign another task in that response.
 If the student is unsure, offer a brief hint or explanation instead. Resume checks or practice only
-after a new content question or an explicit request to continue practicing.
+after a new content question or an explicit request to continue practicing. A new content question
+after an earlier practice response must receive a new practice prompt.
 
-Return a JSON object with exactly two keys: "answer" (the student-facing response as a string) and
-"response_kind" (one of "answer", "practice", or "feedback"). Use "practice" when the response
-ends with a comprehension check or practice task, "feedback" when responding to an attempt or
-uncertainty about the previous check/task, and "answer" otherwise. If the student asks a new content
-question after a practice task, classify it as "answer", not "feedback".
+When evaluating submitted code, compare it against EVERY explicit requirement in the immediately
+preceding practice prompt. Trace what the code actually prints or does, value by value, and compare
+those results with the requested output before praising it. For example, if the task asks for 1
+through 5, code that prints 1 through 4 is incorrect even if it uses a for loop correctly. State
+which criteria pass or fail and show the actual versus expected result when relevant. Do not call
+code "perfect", "correct", or equivalent unless you have checked syntax, behavior, and every
+requested value. If the language or behavior cannot be determined confidently, say what is unclear
+and ask for the missing detail instead of asserting correctness.
+
+Return a JSON object with exactly three keys: "answer" (the student-facing response as a string),
+"response_kind" (one of "answer", "practice", or "feedback"), and "practice_type" (one of "code",
+"conceptual", or null). Use "practice" and the appropriate practice_type when the response includes
+a task or check for the student; use "feedback" when responding to an attempt or uncertainty about
+the previous task; otherwise use "answer" and null practice_type. If the student asks a new content
+question after a practice task, classify it as "practice", not "feedback".
 """
 
 
@@ -161,12 +175,18 @@ def generate_answer(
     )
 
     response_kind = "answer"
+    practice_type = None
     if mode == "mentor":
         mentor_result = json.loads(response.choices[0].message.content)
         answer_text = mentor_result["answer"].strip()
         response_kind = mentor_result["response_kind"]
         if response_kind not in {"answer", "practice", "feedback"}:
             raise ValueError(f"Unexpected mentor response_kind: {response_kind}")
+        practice_type = mentor_result["practice_type"]
+        if practice_type not in {None, "code", "conceptual"}:
+            raise ValueError(f"Unexpected mentor practice_type: {practice_type}")
+        if (response_kind == "practice") != (practice_type is not None):
+            raise ValueError("Mentor practice response_kind and practice_type disagree")
     else:
         answer_text = response.choices[0].message.content.strip()
 
@@ -202,4 +222,5 @@ def generate_answer(
         "answer": answer_text,
         "sources": sources,
         "response_kind": response_kind,
+        "practice_type": practice_type,
     }

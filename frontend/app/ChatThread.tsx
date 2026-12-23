@@ -10,6 +10,7 @@ export interface ThreadTurn {
   answer: string;
   sources: Source[];
   responseKind?: "answer" | "practice" | "feedback";
+  practiceType?: "code" | "conceptual" | null;
 }
 
 type ResponseMode = "lecture" | "mentor";
@@ -82,6 +83,7 @@ function Composer({
   onSubmit,
   textareaRef,
   responseMode,
+  practiceType,
 }: {
   question: string;
   onQuestionChange: (value: string) => void;
@@ -89,27 +91,36 @@ function Composer({
   onSubmit: (e: React.FormEvent) => void;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
   responseMode: ResponseMode;
+  practiceType?: "code" | "conceptual" | null;
 }) {
   const [codeInput, setCodeInput] = useState(false);
+  useEffect(() => {
+    setCodeInput(false);
+  }, [practiceType]);
+
   return (
     <form onSubmit={onSubmit} className="w-full">
-      {responseMode === "mentor" && (
+      {responseMode === "mentor" && practiceType && (
         <div className="mb-2 flex items-center justify-between">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Answer a question or submit your practice for feedback.
+            {practiceType === "code"
+              ? "Enter your code below and submit it for feedback."
+              : "Answer the practice question below, then submit for feedback."}
           </p>
-          <button
-            type="button"
-            aria-pressed={codeInput}
-            onClick={() => setCodeInput((enabled) => !enabled)}
-            className={`rounded-md border px-2.5 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${
-              codeInput
-                ? "border-sage-400 bg-sage-50 text-sage-700 dark:bg-sage-900/50 dark:text-sage-300"
-                : "border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-            }`}
-          >
-            {codeInput ? "Code input on" : "Enter code"}
-          </button>
+          {practiceType === "code" && (
+            <button
+              type="button"
+              aria-pressed={codeInput}
+              onClick={() => setCodeInput((enabled) => !enabled)}
+              className={`rounded-md border px-2.5 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${
+                codeInput
+                  ? "border-sage-400 bg-sage-50 text-sage-700 dark:bg-sage-900/50 dark:text-sage-300"
+                  : "border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              }`}
+            >
+              {codeInput ? "Code input on" : "Enter code"}
+            </button>
+          )}
         </div>
       )}
       <textarea
@@ -132,7 +143,7 @@ function Composer({
         value={question}
         onChange={(e) => onQuestionChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          if (e.key === "Enter" && !e.shiftKey && !codeInput) {
             e.preventDefault();
             onSubmit(e as unknown as React.FormEvent);
           }
@@ -152,7 +163,7 @@ function Composer({
               Thinking…
             </>
           ) : (
-            responseMode === "mentor" && codeInput
+            practiceType
               ? "Submit for feedback"
               : "Ask Sage"
           )}
@@ -293,6 +304,11 @@ export default function ChatThread({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const latestTurnRef = useRef<HTMLDivElement>(null);
+  const latestTurn = turns[turns.length - 1];
+  const activePracticeType =
+    responseMode === "mentor" && latestTurn?.responseKind === "practice"
+      ? latestTurn.practiceType
+      : undefined;
 
   useEffect(() => {
     textareaRef.current?.focus();
@@ -330,6 +346,7 @@ export default function ChatThread({
             onSubmit={onSubmit}
             textareaRef={textareaRef}
             responseMode={responseMode}
+            practiceType={activePracticeType}
           />
         </div>
         {error && <div className="w-full max-w-2xl mt-6">{errorBanner}</div>}
@@ -405,6 +422,7 @@ export default function ChatThread({
             onSubmit={onSubmit}
             textareaRef={textareaRef}
             responseMode={responseMode}
+            practiceType={activePracticeType}
           />
         </div>
       </div>

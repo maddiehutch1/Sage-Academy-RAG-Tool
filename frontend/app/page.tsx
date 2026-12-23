@@ -95,6 +95,9 @@ export default function HomePage() {
       { role: "user" as const, content: t.question },
       { role: "assistant" as const, content: t.answer },
     ]);
+    const practiceResponse =
+      responseMode === "mentor" &&
+      turns[turns.length - 1]?.responseKind === "practice";
 
     setLoading(true);
     setError(null);
@@ -105,7 +108,12 @@ export default function HomePage() {
       const res = await fetch(`${API_URL}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, history, mode: responseMode }),
+        body: JSON.stringify({
+          question: q,
+          history,
+          mode: responseMode,
+          practice_response: practiceResponse,
+        }),
       });
 
       if (!res.ok) {
@@ -117,6 +125,7 @@ export default function HomePage() {
         answer: string;
         sources: ThreadTurn["sources"];
         response_kind?: "answer" | "practice" | "feedback";
+        practice_type?: "code" | "conceptual" | null;
       } = await res.json();
       setTurns((prev) => [
         ...prev,
@@ -125,6 +134,7 @@ export default function HomePage() {
           answer: data.answer,
           sources: data.sources,
           responseKind: data.response_kind,
+          practiceType: data.practice_type,
         },
       ]);
       setPendingQuestion(null);
