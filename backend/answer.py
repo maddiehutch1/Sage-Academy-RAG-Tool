@@ -55,10 +55,9 @@ vocabulary topic, ask one focused question that requires the student to explain,
 or apply the idea; do not ask them to repeat a definition. For a coding or procedural topic, give
 one specific task that can be completed in a couple of minutes. State the exact expected behavior
 or output, then tell the student to enter their solution in the textbox and submit it for feedback.
-Keep the answer and practice together, and introduce the task with a standalone bold heading:
-"### Practice challenge". Avoid multi-step tasks, trivial repetition, and unstated prerequisites.
-Only omit practice if the student explicitly asks for an answer without practice or the current
-question cannot be answered from the provided course excerpts.
+Avoid multi-step tasks, trivial repetition, and unstated prerequisites. The server appends
+"practice_prompt" after "answer" under a standalone "### Practice challenge" heading, so do not put
+that heading or the practice task in "answer".
 
 If the latest user message appears to answer a check or challenge in the immediately preceding
 assistant turn, give concise, specific, constructive feedback: say what is correct and clarify any
@@ -76,12 +75,11 @@ code "perfect", "correct", or equivalent unless you have checked syntax, behavio
 requested value. If the language or behavior cannot be determined confidently, say what is unclear
 and ask for the missing detail instead of asserting correctness.
 
-Return a JSON object with exactly three keys: "answer" (the student-facing response as a string),
-"response_kind" (one of "answer", "practice", or "feedback"), and "practice_type" (one of "code",
-"conceptual", or null). Use "practice" and the appropriate practice_type when the response includes
-a task or check for the student; use "feedback" when responding to an attempt or uncertainty about
-the previous task; otherwise use "answer" and null practice_type. If the student asks a new content
-question after a practice task, classify it as "practice", not "feedback".
+Return a JSON object with exactly three keys: "answer", "practice_prompt", and "practice_type".
+Keep the explanation or feedback in "answer"; never put a practice task in that field.
+For a new content question, put the required challenge/check in non-empty "practice_prompt" and
+set "practice_type" to "code" or "conceptual". For a submitted practice response, set both
+"practice_prompt" and "practice_type" to null and put only feedback in "answer".
 """
 
 
@@ -131,11 +129,42 @@ def _format_context(chunks: list[dict]) -> str:
     return "\n\n".join(parts)
 
 
+def _mentor_response_format(practice_response: bool) -> dict:
+    practice_prompt_schema = (
+        {"type": "null"}
+        if practice_response
+        else {"type": "string"}
+    )
+    practice_type_schema = (
+        {"type": "null"}
+        if practice_response
+        else {"type": "string", "enum": ["code", "conceptual"]}
+    )
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "mentor_response",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "answer": {"type": "string"},
+                    "practice_prompt": practice_prompt_schema,
+                    "practice_type": practice_type_schema,
+                },
+                "required": ["answer", "practice_prompt", "practice_type"],
+                "additionalProperties": False,
+            },
+        },
+    }
+
+
 def generate_answer(
     question: str,
     chunks: list[dict],
     history: list | None = None,
     mode: Literal["lecture", "mentor"] = "lecture",
+    practice_response: bool = False,
 ) -> dict:
     """
     Call the LLM with the retrieved context and return:
@@ -155,7 +184,14 @@ def generate_answer(
         }
     """
     context = _format_context(chunks)
-    user_message = f"Transcript excerpts:\n\n{context}\n\nStudent question: {question}"
+    if mode == "mentor" and practice_response:
+        student_message = (
+            "The student is submitting an answer to the pending practice challenge. "
+            f"Evaluate this submission: {question}"
+        )
+    else:
+        student_message = f"Student question: {question}"
+    user_message = f"Transcript excerpts:\n\n{context}\n\n{student_message}"
 
     system_prompt = MENTOR_SYSTEM_PROMPT if mode == "mentor" else SYSTEM_PROMPT
     messages: list[dict] = [{"role": "system", "content": system_prompt}]
@@ -165,7 +201,7 @@ def generate_answer(
 
     request_options = {}
     if mode == "mentor":
-        request_options["response_format"] = {"type": "json_object"}
+        request_options["response_format"] = _mentor_response_format(practice_response)
 
     response = client.chat.completions.create(
         model=CHAT_MODEL,
@@ -179,14 +215,19 @@ def generate_answer(
     if mode == "mentor":
         mentor_result = json.loads(response.choices[0].message.content)
         answer_text = mentor_result["answer"].strip()
-        response_kind = mentor_result["response_kind"]
-        if response_kind not in {"answer", "practice", "feedback"}:
-            raise ValueError(f"Unexpected mentor response_kind: {response_kind}")
+        practice_prompt = mentor_result["practice_prompt"]
         practice_type = mentor_result["practice_type"]
-        if practice_type not in {None, "code", "conceptual"}:
-            raise ValueError(f"Unexpected mentor practice_type: {practice_type}")
-        if (response_kind == "practice") != (practice_type is not None):
-            raise ValueError("Mentor practice response_kind and practice_type disagree")
+        if practice_response:
+            if practice_prompt is not None or practice_type is not None:
+                raise ValueError("Mentor feedback must not include another practice prompt")
+            response_kind = "feedback"
+        else:
+            if not isinstance(practice_prompt, str) or not practice_prompt.strip():
+                raise ValueError("Mentor content answers must include a practice prompt")
+            if practice_type not in {"code", "conceptual"}:
+                raise ValueError("Mentor practice prompt must include a valid practice_type")
+            answer_text = f"{answer_text}\n\n### Practice challenge\n{practice_prompt.strip()}"
+            response_kind = "practice"
     else:
         answer_text = response.choices[0].message.content.strip()
 

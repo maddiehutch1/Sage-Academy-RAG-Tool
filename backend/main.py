@@ -118,6 +118,7 @@ def ask(body: AskRequest):
         chunks,
         history=history_payload,
         mode=body.mode,
+        practice_response=body.practice_response,
     )
 
     _log_question(question, result["answer"], chunks[0])
